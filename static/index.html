@@ -276,6 +276,9 @@
               <button data-tab="plan" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white border border-transparent">
                 3. 1-Month Plan
               </button>
+              <button data-tab="pack" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white border border-transparent">
+                4. Video Pack
+              </button>
               <button data-tab="full" class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white border border-transparent">
                 Full Report
               </button>
@@ -297,11 +300,18 @@
                 Download .md
               </button>
               <button
+                id="downloadScriptPdfBtn"
+                disabled
+                class="px-3 py-1.5 rounded-lg text-xs font-medium bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border border-emerald-500/30 disabled:opacity-40 transition"
+              >
+                Script PDF
+              </button>
+              <button
                 id="downloadPdfBtn"
                 disabled
                 class="px-3 py-1.5 rounded-lg text-xs font-medium bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/30 disabled:opacity-40 transition"
               >
-                Download PDF
+                Full PDF
               </button>
             </div>
           </div>
@@ -334,7 +344,7 @@
   <script>
     let selectedMode = "audit";
     let fullMarkdown = "";
-    let sections = { audit: "", tips: "", plan: "" };
+    let sections = { audit: "", tips: "", plan: "", pack: "" };
     let activeTab = "audit";
     let uploadedScreenshots = [];
     let hasApifyOnServer = false;
@@ -372,6 +382,7 @@
     const reportContainer = document.getElementById("reportContainer");
     const copyBtn = document.getElementById("copyBtn");
     const downloadBtn = document.getElementById("downloadBtn");
+    const downloadScriptPdfBtn = document.getElementById("downloadScriptPdfBtn");
     const downloadPdfBtn = document.getElementById("downloadPdfBtn");
 
     // Check server env key status
@@ -440,18 +451,20 @@ Recent Posts:
 3. Reel: The future isn't coming - AI, Coding, Blockchain promo (4 Likes, 0 Comments)`;
     });
 
-    // Split markdown by ## 1., ## 2., ## 3.
+    // Split markdown by ## 1., ## 2., ## 3., ## 4.
     function parseSections(md) {
       const idx1 = md.search(/^##\s*1\./m);
       const idx2 = md.search(/^##\s*2\./m);
       const idx3 = md.search(/^##\s*3\./m);
+      const idx4 = md.search(/^##\s*4\./m);
       if (idx1 === -1 || idx2 === -1 || idx3 === -1) {
-        return { audit: md, tips: md, plan: md };
+        return { audit: md, tips: md, plan: md, pack: md };
       }
       return {
         audit: md.slice(idx1, idx2).trim(),
         tips: md.slice(idx2, idx3).trim(),
-        plan: md.slice(idx3).trim(),
+        plan: (idx4 !== -1 ? md.slice(idx3, idx4) : md.slice(idx3)).trim(),
+        pack: (idx4 !== -1 ? md.slice(idx4) : "").trim(),
       };
     }
 
@@ -459,6 +472,22 @@ Recent Posts:
       if (!fullMarkdown) return;
       const content = activeTab === "full" ? fullMarkdown : (sections[activeTab] || fullMarkdown);
       reportContainer.innerHTML = marked.parse(content);
+      // Add 1-click Copy button to every <pre> script/prompt block
+      reportContainer.querySelectorAll("pre").forEach((pre) => {
+        pre.style.position = "relative";
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = "Copy";
+        btn.className =
+          "absolute top-2 right-2 px-2 py-0.5 rounded bg-cyan-500/20 hover:bg-cyan-500/35 text-cyan-300 text-[10px] font-medium border border-cyan-500/30";
+        btn.addEventListener("click", async () => {
+          const code = pre.querySelector("code")?.textContent || pre.textContent;
+          await navigator.clipboard.writeText(code.trim());
+          btn.textContent = "Copied!";
+          setTimeout(() => (btn.textContent = "Copy"), 1500);
+        });
+        pre.appendChild(btn);
+      });
     }
 
     document.querySelectorAll(".tab-btn").forEach((btn) => {
@@ -525,6 +554,7 @@ Recent Posts:
         reportContainer.classList.remove("hidden");
         copyBtn.disabled = false;
         downloadBtn.disabled = false;
+        downloadScriptPdfBtn.disabled = !sections.pack;
         downloadPdfBtn.disabled = false;
       } catch (err) {
         errorBox.textContent = err.message;
@@ -556,52 +586,69 @@ Recent Posts:
       URL.revokeObjectURL(url);
     });
 
+    async function exportMarkdownToPdf(mdContent, titleSubtitle, fileSuffix) {
+      const name = document.getElementById("snapName").textContent || "Social Media";
+      const handle = document.getElementById("snapHandle").textContent || "";
+      const safeFile = (handle || name).replace(/[^a-z0-9_-]/gi, "_").toLowerCase();
+
+      const wrapper = document.createElement("div");
+      wrapper.style.cssText =
+        "padding: 24px; background: #ffffff; color: #0f172a; font-family: Arial, sans-serif; font-size: 12px; line-height: 1.55;";
+      wrapper.innerHTML = `
+        <style>
+          h1, h2, h3 { color: #0f172a; margin-top: 16px; margin-bottom: 6px; page-break-after: avoid; }
+          h2 { font-size: 16px; border-bottom: 2px solid #0284c7; padding-bottom: 4px; color: #0369a1; }
+          h3 { font-size: 13px; color: #0f172a; }
+          p, li { color: #1e293b; margin-bottom: 5px; }
+          ul, ol { margin-left: 18px; margin-bottom: 8px; }
+          table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 11px; }
+          th, td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; vertical-align: top; }
+          th { background: #e0f2fe; color: #0369a1; font-weight: bold; }
+          tr { page-break-inside: avoid; }
+          code, pre { background: #f1f5f9; color: #0f172a; padding: 2px 4px; border-radius: 3px; font-size: 11px; }
+          pre { padding: 8px; white-space: pre-wrap; word-break: break-word; }
+        </style>
+        <div style="border-bottom: 2px solid #0f172a; padding-bottom: 10px; margin-bottom: 14px;">
+          <div style="font-size: 18px; font-weight: bold; color: #0369a1;">CreatorPulse AI — ${titleSubtitle}</div>
+          <div style="font-size: 12px; color: #475569; margin-top: 4px;">Profile: <strong>${name}</strong> ${handle}</div>
+        </div>
+        ${marked.parse(mdContent)}
+      `;
+
+      await html2pdf()
+        .set({
+          margin: [10, 10, 10, 10],
+          filename: `${safeFile}_${fileSuffix}.pdf`,
+          image: { type: "jpeg", quality: 0.96 },
+          html2canvas: { scale: 2, useCORS: true },
+          jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
+          pagebreak: { mode: ["avoid-all", "css", "legacy"] },
+        })
+        .from(wrapper)
+        .save();
+    }
+
+    downloadScriptPdfBtn.addEventListener("click", async () => {
+      const packMd = sections.pack || fullMarkdown;
+      if (!packMd) return;
+      const oldText = downloadScriptPdfBtn.textContent;
+      downloadScriptPdfBtn.textContent = "Exporting...";
+      downloadScriptPdfBtn.disabled = true;
+      try {
+        await exportMarkdownToPdf(packMd, "Scene-by-Scene Video Production Pack", "video_scripts");
+      } finally {
+        downloadScriptPdfBtn.textContent = oldText;
+        downloadScriptPdfBtn.disabled = false;
+      }
+    });
+
     downloadPdfBtn.addEventListener("click", async () => {
       if (!fullMarkdown) return;
       const oldText = downloadPdfBtn.textContent;
       downloadPdfBtn.textContent = "Generating PDF...";
       downloadPdfBtn.disabled = true;
-
       try {
-        const name = document.getElementById("snapName").textContent || "Social Media";
-        const handle = document.getElementById("snapHandle").textContent || "";
-        const safeFile = (handle || name).replace(/[^a-z0-9_-]/gi, "_").toLowerCase();
-
-        const wrapper = document.createElement("div");
-        wrapper.style.cssText =
-          "padding: 24px; background: #ffffff; color: #0f172a; font-family: Arial, sans-serif; font-size: 12px; line-height: 1.55;";
-        wrapper.innerHTML = `
-          <style>
-            h1, h2, h3 { color: #0f172a; margin-top: 16px; margin-bottom: 6px; page-break-after: avoid; }
-            h2 { font-size: 16px; border-bottom: 2px solid #0284c7; padding-bottom: 4px; color: #0369a1; }
-            h3 { font-size: 13px; color: #0f172a; }
-            p, li { color: #1e293b; margin-bottom: 5px; }
-            ul, ol { margin-left: 18px; margin-bottom: 8px; }
-            table { width: 100%; border-collapse: collapse; margin: 10px 0; font-size: 11px; }
-            th, td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; vertical-align: top; }
-            th { background: #e0f2fe; color: #0369a1; font-weight: bold; }
-            tr { page-break-inside: avoid; }
-            code, pre { background: #f1f5f9; color: #0f172a; padding: 2px 4px; border-radius: 3px; font-size: 11px; }
-            pre { padding: 8px; white-space: pre-wrap; word-break: break-word; }
-          </style>
-          <div style="border-bottom: 2px solid #0f172a; padding-bottom: 10px; margin-bottom: 14px;">
-            <div style="font-size: 18px; font-weight: bold; color: #0369a1;">CreatorPulse AI — 30-Day Growth Strategy</div>
-            <div style="font-size: 12px; color: #475569; margin-top: 4px;">Profile: <strong>${name}</strong> ${handle}</div>
-          </div>
-          ${marked.parse(fullMarkdown)}
-        `;
-
-        await html2pdf()
-          .set({
-            margin: [10, 10, 10, 10],
-            filename: `${safeFile}_30_day_plan.pdf`,
-            image: { type: "jpeg", quality: 0.96 },
-            html2canvas: { scale: 2, useCORS: true },
-            jsPDF: { unit: "mm", format: "a4", orientation: "portrait" },
-            pagebreak: { mode: ["avoid-all", "css", "legacy"] },
-          })
-          .from(wrapper)
-          .save();
+        await exportMarkdownToPdf(fullMarkdown, "30-Day Growth Strategy", "30_day_plan");
       } finally {
         downloadPdfBtn.textContent = oldText;
         downloadPdfBtn.disabled = false;

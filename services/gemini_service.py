@@ -48,7 +48,7 @@ PROFILE DATA:
 {profile_json}
 ```
 
-Generate a comprehensive, actionable strategy report using EXACTLY these three top-level Markdown `##` headings so the UI can parse them into tabs:
+Generate a comprehensive, actionable strategy report using EXACTLY these four top-level Markdown `##` headings so the UI can parse them into tabs:
 
 ## 1. Profile Snapshot & Audit
 - **Account Overview & Metrics Summary** (followers/subscribers, content volume, observed engagement patterns)
@@ -65,9 +65,15 @@ Generate a comprehensive, actionable strategy report using EXACTLY these three t
 
 ## 3. 1-Month (30-Day) Content Plan & Scripts
 Design a realistic **5-posts-per-week (20 posts + daily Stories)** 30-day plan split into two phases:
-- **Phase 1 (Weeks 1–2): AI / Flow Cinematic Reels & Value Carousels** — Include ready-to-paste **AI Video Prompts (Flow/Veo/Runway)** + **Voiceover Scripts** + **CTAs** for key Reels.
-- **Phase 2 (Weeks 3–4): Self-Shoot / Face-to-Camera & Proof Content** — Include **Shot Lists**, **Spoken Scripts** (Hook → Body → CTA), and **Conversion/Lead Posts**.
-- Present the 30-day calendar in clean weekly Markdown tables (`Day | Format | Topic & Hook | CTA`) followed by the detailed prompts & scripts.
+- **Phase 1 (Weeks 1–2): AI / Flow Cinematic Reels & Value Carousels**
+- **Phase 2 (Weeks 3–4): Self-Shoot / Face-to-Camera & Proof Content**
+- Present the 30-day calendar in clean weekly Markdown tables (`Day | Format | Topic & Hook | CTA`).
+
+## 4. Video Production Pack (Scene-by-Scene)
+For the **top 3 priority Reels/Videos** from the 30-day plan (e.g., Day 1, Day 5, and Day 15), provide a complete **Scene-by-Scene Production Breakdown** ready for Google Flow/Veo and CapCut/InVideo AI:
+For each video, include:
+- **Clean Spoken Voiceover Script** (in {language}, ready for TTS or recording, inside a code block)
+- **Scene-by-Scene Table** (`Time | Scene & English Flow/Veo AI Prompt | Spoken Line | On-Screen Text & SFX`) with 4–5 scenes (2.5–5s each). Every Flow/Veo prompt MUST be in English, ultra-visual, 9:16 vertical, 4k, and ready to copy-paste into Google Flow/Veo.
 
 Be specific, avoid generic fluff, and reference actual details from the profile data wherever available."""
 
